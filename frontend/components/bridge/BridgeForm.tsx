@@ -1,0 +1,112 @@
+"use client"
+
+import { useState } from "react"
+import { useAccount } from "wagmi"
+import { parseEther, type Address } from "viem"
+import { motion } from "framer-motion"
+import { ArrowDown, Wallet } from "lucide-react"
+import { ConnectWallet } from "@/components/wallet/ConnectWallet"
+import { ChainSelector } from "./ChainSelector"
+import { AmountInput } from "./AmountInput"
+import { PrivacyToggle } from "./PrivacyToggle"
+import { TransactionStatus } from "./TransactionStatus"
+import { useUmbraBridge } from "@/hooks/useUmbraBridge"
+import { getTokenAddress } from "@/lib/contracts/addresses"
+
+export function BridgeForm() {
+  const { address, isConnected, chainId } = useAccount()
+  const { initiateBridge, hash, isPending, isConfirming, receipt, error } = useUmbraBridge()
+  const usdcAddress = chainId ? getTokenAddress(chainId, "usdc") : "0x"
+
+  const [sourceChain, setSourceChain] = useState(114)
+  const [destChain, setDestChain] = useState(19)
+  const [amount, setAmount] = useState("")
+  const [recipient, setRecipient] = useState("")
+  const [privacyEnabled, setPrivacyEnabled] = useState(true)
+
+  const txState = error ? "error" : isPending ? "pending" : isConfirming ? "confirming" : receipt ? "success" : "idle"
+
+  const handleBridge = async () => {
+    if (!address || !amount || !recipient) return
+    await initiateBridge(usdcAddress, amount, destChain, recipient as Address, privacyEnabled)
+  }
+
+  const handleRetry = () => handleBridge()
+
+  const swapChains = () => {
+    setSourceChain(destChain)
+    setDestChain(sourceChain)
+  }
+
+  return (
+    <div className="w-full max-w-lg mx-auto space-y-6">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-white/[0.03] border border-white/[0.08] rounded-2xl p-6 space-y-5 backdrop-blur-xl"
+      >
+        <ChainSelector label="Source Chain" value={sourceChain} onChange={setSourceChain} />
+
+        <div className="relative flex justify-center py-1">
+          <button
+            onClick={swapChains}
+            className="w-10 h-10 rounded-full bg-white/[0.06] border border-white/[0.12] flex items-center justify-center hover:bg-white/[0.1] transition-all group"
+          >
+            <ArrowDown className="w-4 h-4 text-white/40 group-hover:text-white/70 transition-colors" />
+          </button>
+        </div>
+
+        <ChainSelector label="Destination Chain" value={destChain} onChange={setDestChain} />
+
+        <AmountInput
+          label="Amount"
+          value={amount}
+          onChange={setAmount}
+          symbol="USDC"
+          placeholder="0.00"
+        />
+
+        <div className="space-y-2">
+          <label className="text-xs text-white/50 font-medium">Recipient Address</label>
+          <input
+            type="text"
+            value={recipient}
+            onChange={(e) => setRecipient(e.target.value)}
+            placeholder="0x..."
+            className="w-full bg-white/[0.04] border border-white/[0.08] rounded-xl px-4 py-3 text-white text-sm font-mono placeholder:text-white/20 focus:outline-none focus:border-purple-500/40 focus:bg-white/[0.06] focus:ring-1 focus:ring-purple-500/20 transition-all"
+          />
+        </div>
+
+        <PrivacyToggle enabled={privacyEnabled} onChange={setPrivacyEnabled} />
+
+        <TransactionStatus state={txState} hash={hash} error={error ?? undefined} onRetry={handleRetry} />
+      </motion.div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+        className="space-y-3"
+      >
+        {isConnected ? (
+          <button
+            onClick={handleBridge}
+            disabled={!amount || !recipient || isPending}
+            className="w-full bg-gradient-to-r from-purple-700 to-purple-600 hover:from-purple-600 hover:to-purple-500 text-white font-semibold text-sm px-6 py-4 rounded-xl transition-all duration-200 shadow-lg shadow-purple-900/30 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          >
+            {isPending ? "Confirm in Wallet..." : "Bridge Assets"}
+          </button>
+        ) : (
+          <ConnectWallet className="w-full justify-center py-4" />
+        )}
+
+        {privacyEnabled && (
+          <p className="text-xs text-purple-400/50 text-center flex items-center justify-center gap-1.5">
+            <Wallet className="w-3 h-3" />
+            Privacy enabled — your transfer is protected by Flare Confidential Compute
+          </p>
+        )}
+      </motion.div>
+    </div>
+  )
+}
