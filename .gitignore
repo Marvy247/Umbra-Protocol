@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+cache/
+broadcast/
+contracts/cache/
+contracts/out/
+contracts/lib/
+contracts/broadcast/
+*.log
+.env.local
+.env
+.DS_Store
+tsconfig.tsbuildinfo
