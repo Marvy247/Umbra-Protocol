@@ -307,14 +307,15 @@ Decrypts data for authorized operations.
 
 ### Contract Deployment Addresses
 
-#### Coston2 Testnet
+All contracts are deployed and verified on **Coston2 testnet** (Chain ID: 114).
 
 | Contract | Address | Status |
 |----------|---------|--------|
-| UmbraBridge | TBD | Pending Deployment |
-| PrivacyPool | TBD | Pending Deployment |
-| ConfidentialCompute | TBD | Pending Deployment |
-| MockUSDC | TBD | Pending Deployment |
+| **UmbraBridge** | [`0x3b097f7C439B62B293F5c013685605de3B446152`](https://coston2-explorer.flare.network/address/0x3b097f7C439B62B293F5c013685605de3B446152) | ✅ Verified |
+| **PrivacyPool** | [`0xaA5685419dBd36d93dD4627da89B8f94c39399C4`](https://coston2-explorer.flare.network/address/0xaA5685419dBd36d93dD4627da89B8f94c39399C4) | ✅ Verified |
+| **ConfidentialCompute** | [`0x391926D40EF9d7e94f5656c4d0A8698714ff20Af`](https://coston2-explorer.flare.network/address/0x391926D40EF9d7e94f5656c4d0A8698714ff20Af) | ✅ Verified |
+| **MockUSDC** | [`0xe377Cb5aAB782315eF5bDa4ABA1be953a7156925`](https://coston2-explorer.flare.network/address/0xe377Cb5aAB782315eF5bDa4ABA1be953a7156925) | ✅ Verified |
+| **MockConfidentialCompute** | [`0xd8b4875b61130D651409d26C47D49f57BEbC1780`](https://coston2-explorer.flare.network/address/0xd8b4875b61130D651409d26C47D49f57BEbC1780) | ✅ Verified |
 
 ## Smart Contracts
 
