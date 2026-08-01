@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useAccount } from "wagmi"
 import { parseEther, type Address } from "viem"
 import { motion } from "framer-motion"
-import { ArrowDown, Wallet } from "lucide-react"
+import { ArrowDown, Droplets, Wallet } from "lucide-react"
 import { ConnectWallet } from "@/components/wallet/ConnectWallet"
 import { ChainSelector } from "./ChainSelector"
 import { AmountInput } from "./AmountInput"
@@ -84,6 +84,42 @@ export function BridgeForm() {
                 {t}
               </button>
             ))}
+          </div>
+          <div className="flex items-center justify-between pt-1">
+            <a
+              href="https://faucet.flare.network"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-purple-400 hover:text-purple-300 font-medium flex items-center gap-1.5"
+            >
+              <Droplets className="w-3.5 h-3.5" />
+              Claim free {sourceChain === 16 ? "CFLR" : "USDT0 / FXRP"} from faucet
+            </a>
+            {sourceChain === 114 && (
+              <button
+                onClick={() => {
+                  if (!tokenInfo.address || tokenInfo.address === "0x") return
+                  if (!window.ethereum) return
+                  window.ethereum
+                    .request({
+                      method: "wallet_watchAsset",
+                      params: {
+                        type: "ERC20",
+                        options: {
+                          address: tokenInfo.address,
+                          symbol: tokenInfo.symbol,
+                          decimals: tokenInfo.decimals,
+                          name: tokenInfo.name,
+                        },
+                      },
+                    })
+                    .catch(() => {})
+                }}
+                className="text-xs text-white/40 hover:text-white/70 font-medium"
+              >
+                Add {tokenInfo.symbol} to wallet
+              </button>
+            )}
           </div>
         </div>
 
