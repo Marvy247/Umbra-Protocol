@@ -96,14 +96,16 @@ Umbra encrypts transaction amounts during transit, obscures recipient addresses 
 
 | Contract | Address | Explorer Link |
 |----------|---------|---------------|
-| UmbraBridge | `0x...` | [View on Explorer] |
-| PrivacyPool | `0x...` | [View on Explorer] |
-| ConfidentialCompute | `0x...` | [View on Explorer] |
-| MockUSDC (Test Token) | `0x...` | [View on Explorer] |
+| UmbraBridge | `0x696dcc6e2b95d57f954d9fe78ebf0e8b75ecea65` | [View on Explorer](https://coston2-explorer.flare.network/address/0x696dcc6e2b95d57f954d9fe78ebf0e8b75ecea65) |
+| PrivacyPool | `0xaA5685419dBd36d93dD4627da89B8f94c39399C4` | [View on Explorer](https://coston2-explorer.flare.network/address/0xaA5685419dBd36d93dD4627da89B8f94c39399C4) |
+| ConfidentialCompute | `0x391926D40EF9d7e94f5656c4d0A8698714ff20Af` | [View on Explorer](https://coston2-explorer.flare.network/address/0x391926D40EF9d7e94f5656c4d0A8698714ff20Af) |
+| MockUSDC (Test Token) | `0xe377Cb5aAB782315eF5bDa4ABA1be953a7156925` | [View on Explorer](https://coston2-explorer.flare.network/address/0xe377Cb5aAB782315eF5bDa4ABA1be953a7156925) |
 
-**Deployment Status**: Ready for deployment (deployment script tested and verified)
+**Deployment Status**: Deployed on Coston2 (Chain ID: 114)
 
-**Verification Status**: Contracts will be verified on block explorer upon deployment
+**Verification Status**: PrivacyPool, ConfidentialCompute, MockUSDC verified on the Coston2 block explorer
+
+**Supported Bridge Tokens**: MockUSDC, USDT0 (`0xC1A5B41512496B80903D1f32d6dEa3a73212E71F`), FXRP (`0x0b6A3645c240605887a5532109323A3E12273dc7`) — the latter two claimable free from the official Flare faucet
 
 **Network**: Coston2 Testnet (Chain ID: 114)
 

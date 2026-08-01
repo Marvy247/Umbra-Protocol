@@ -1,66 +1,28 @@
-## Foundry
+# Umbra Protocol — Smart Contracts
 
-**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
+Foundry-based Solidity contracts for the Umbra private cross-chain bridge.
 
-Foundry consists of:
+## Contracts
 
--   **Forge**: Ethereum testing framework (like Truffle, Hardhat and DappTools).
--   **Cast**: Swiss army knife for interacting with EVM smart contracts, sending transactions and getting chain data.
--   **Anvil**: Local Ethereum node, akin to Ganache, Hardhat Network.
--   **Chisel**: Fast, utilitarian, and verbose solidity REPL.
+| Contract | Purpose |
+|----------|---------|
+| `src/core/UmbraBridge.sol` | Core bridge: initiates/completes/cancels cross-chain transfers, privacy via Confidential Compute |
+| `src/core/PrivacyPool.sol` | Private liquidity pool that matches transfers without exposing LP positions |
+| `src/core/ConfidentialCompute.sol` | Flare Confidential Compute integration interface + mock encryption |
+| `src/mock/MockToken.sol` | Mock USDC (18 decimals) for testing |
+| `src/mock/MockConfidentialCompute.sol` | XOR-based mock encryption for hackathon demonstration |
 
-## Documentation
-
-https://book.getfoundry.sh/
-
-## Usage
-
-### Build
+## Build & Test
 
 ```shell
 $ forge build
-```
-
-### Test
-
-```shell
 $ forge test
 ```
 
-### Format
+## Deploy
 
 ```shell
-$ forge fmt
+$ forge script scripts/DeployUmbra.s.sol --rpc-url <your_rpc_url> --broadcast
 ```
 
-### Gas Snapshots
-
-```shell
-$ forge snapshot
-```
-
-### Anvil
-
-```shell
-$ anvil
-```
-
-### Deploy
-
-```shell
-$ forge script script/Counter.s.sol:CounterScript --rpc-url <your_rpc_url> --private-key <your_private_key>
-```
-
-### Cast
-
-```shell
-$ cast <subcommand>
-```
-
-### Help
-
-```shell
-$ forge --help
-$ anvil --help
-$ cast --help
-```
+Deployed on **Coston2 Testnet (Chain ID: 114)**. To redeploy only the bridge (e.g. after parameter changes), use `scripts/RedeployBridge.s.sol` with `POOL_ADDRESS` and `CC_ADDRESS` env vars set. See `../README.md` for live addresses.
