@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react"
 import { useWriteContract, useReadContract, useWaitForTransactionReceipt, useAccount } from "wagmi"
-import { parseEther, type Address } from "viem"
+import { parseUnits, type Address } from "viem"
 import { BRIDGE_ABI, getContractAddress } from "@/lib/contracts"
 import { toast } from "sonner"
 
@@ -14,10 +14,10 @@ export function useUmbraBridge() {
   const bridgeAddress: Address = chainId ? getContractAddress(chainId, "umbraBridge") : "0x"
 
   const initiateBridge = useCallback(
-    async (token: Address, amount: string, destChainId: number, recipient: Address, isPrivate: boolean) => {
+    async (token: Address, amount: string, destChainId: number, recipient: Address, isPrivate: boolean, decimals = 18) => {
       setTxError(null)
       if (!chainId) { const e = "No chain connected"; setTxError(e); toast.error(e); throw new Error(e) }
-      const parsed = parseEther(amount)
+      const parsed = parseUnits(amount, decimals)
       const fee = (parsed * BigInt(30)) / BigInt(10000)
       try {
         const result = await writeContract({

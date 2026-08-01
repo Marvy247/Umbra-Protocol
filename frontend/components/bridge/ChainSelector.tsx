@@ -6,12 +6,14 @@ import { cn } from "@/lib/utils"
 
 const CHAIN_ICONS: Record<number, string> = {
   114: "✦",
+  16: "♧",
   19: "♢",
   14: "◇",
 }
 
 const CHAIN_COLORS: Record<number, string> = {
   114: "from-yellow-500/20 to-yellow-600/10 border-yellow-500/30 text-yellow-400",
+  16: "from-sky-500/20 to-sky-600/10 border-sky-500/30 text-sky-400",
   19: "from-green-500/20 to-green-600/10 border-green-500/30 text-green-400",
   14: "from-red-500/20 to-red-600/10 border-red-500/30 text-red-400",
 }

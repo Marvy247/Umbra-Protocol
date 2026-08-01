@@ -34,8 +34,10 @@ contract DeployUmbra is Script {
         console.log("MockUSDC deployed:", address(usdc));
 
         bridge.addSupportedToken(address(usdc));
+        bridge.addSupportedToken(0xC1A5B41512496B80903D1f32d6dEa3a73212E71F); // USDT0 (Coston2)
+        bridge.addSupportedToken(0x0b6A3645c240605887a5532109323A3E12273dc7); // FXRP (Coston2)
         bridge.addSupportedChain(114);
-        bridge.addSupportedChain(19);
+        bridge.addSupportedChain(16);
 
         console.log("Deployment complete!");
         console.log("---");

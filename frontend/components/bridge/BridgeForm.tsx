@@ -11,12 +11,14 @@ import { AmountInput } from "./AmountInput"
 import { PrivacyToggle } from "./PrivacyToggle"
 import { TransactionStatus } from "./TransactionStatus"
 import { useUmbraBridge } from "@/hooks/useUmbraBridge"
-import { getTokenAddress } from "@/lib/contracts/addresses"
+import { getTokenAddress, getTokenInfo, TOKEN_SYMBOLS, type TokenSymbol } from "@/lib/contracts/addresses"
 
 export function BridgeForm() {
   const { address, isConnected, chainId } = useAccount()
   const { initiateBridge, hash, isPending, isConfirming, receipt, error } = useUmbraBridge()
-  const usdcAddress = chainId ? getTokenAddress(chainId, "usdc") : "0x"
+  const [token, setToken] = useState<TokenSymbol>("USDC")
+  const tokenInfo = getTokenInfo(chainId ?? 114, token)
+  const usdcAddress = chainId ? getTokenAddress(chainId, token) : "0x"
 
   const [sourceChain, setSourceChain] = useState(114)
   const [destChain, setDestChain] = useState(19)
@@ -28,7 +30,7 @@ export function BridgeForm() {
 
   const handleBridge = async () => {
     if (!address || !amount || !recipient) return
-    await initiateBridge(usdcAddress, amount, destChain, recipient as Address, privacyEnabled)
+    await initiateBridge(usdcAddress, amount, destChain, recipient as Address, privacyEnabled, tokenInfo.decimals)
   }
 
   const handleRetry = () => handleBridge()
@@ -62,9 +64,28 @@ export function BridgeForm() {
           label="Amount"
           value={amount}
           onChange={setAmount}
-          symbol="USDC"
+          symbol={tokenInfo.symbol}
           placeholder="0.00"
         />
+
+        <div className="space-y-2">
+          <label className="text-xs text-white/50 font-medium">Token</label>
+          <div className="grid grid-cols-3 gap-2">
+            {TOKEN_SYMBOLS.map((t) => (
+              <button
+                key={t}
+                onClick={() => setToken(t)}
+                className={`px-3 py-2 rounded-xl border text-sm font-medium transition-all ${
+                  token === t
+                    ? "bg-purple-600/20 border-purple-500/50 text-purple-300"
+                    : "bg-white/[0.04] border-white/[0.08] text-white/50 hover:border-white/[0.16]"
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="space-y-2">
           <label className="text-xs text-white/50 font-medium">Recipient Address</label>

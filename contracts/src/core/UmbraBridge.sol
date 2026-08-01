@@ -44,8 +44,8 @@ contract UmbraBridge is IUmbraBridge, Ownable, ReentrancyGuard, Pausable {
         privacyPool = IPrivacyPool(_privacyPool);
         confidentialCompute = IConfidentialCompute(_confidentialCompute);
         bridgeFee = 30;
-        minTransferAmount = 1 * 10 ** 18;
-        maxTransferAmount = 1000000 * 10 ** 18;
+        minTransferAmount = 1 * 10 ** 6;
+        maxTransferAmount = 1_000_000 * 10 ** 18;
     }
 
     function initiateBridge(
@@ -158,6 +158,16 @@ contract UmbraBridge is IUmbraBridge, Ownable, ReentrancyGuard, Pausable {
     function setBridgeFee(uint256 newFee) external onlyOwner {
         require(newFee <= 1000, "UmbraBridge: fee too high");
         bridgeFee = newFee;
+    }
+
+    function setMinTransferAmount(uint256 newMin) external onlyOwner {
+        require(newMin > 0 && newMin < maxTransferAmount, "UmbraBridge: invalid min");
+        minTransferAmount = newMin;
+    }
+
+    function setMaxTransferAmount(uint256 newMax) external onlyOwner {
+        require(newMax > minTransferAmount, "UmbraBridge: invalid max");
+        maxTransferAmount = newMax;
     }
 
     function setPrivacyPool(address newPool) external onlyOwner {

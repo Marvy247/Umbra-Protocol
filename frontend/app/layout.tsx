@@ -1,13 +1,19 @@
-import { DM_Sans } from 'next/font/google'
+import localFont from 'next/font/local'
 import { GeistMono } from 'geist/font/mono'
 import { Web3Provider } from '@/lib/web3/provider'
 import { ToasterProvider } from '@/components/toaster-provider'
 import './globals.css'
 
-const dmSans = DM_Sans({
-  subsets: ['latin'],
+const dmSans = localFont({
+  src: [
+    { path: './fonts/DMSans-300.ttf', weight: '300', style: 'normal' },
+    { path: './fonts/DMSans-400.ttf', weight: '400', style: 'normal' },
+    { path: './fonts/DMSans-500.ttf', weight: '500', style: 'normal' },
+    { path: './fonts/DMSans-600.ttf', weight: '600', style: 'normal' },
+    { path: './fonts/DMSans-700.ttf', weight: '700', style: 'normal' },
+    { path: './fonts/DMSans-800.ttf', weight: '800', style: 'normal' },
+  ],
   variable: '--font-dm-sans',
-  weight: ['300', '400', '500', '600', '700', '800'],
 })
 
 export default function RootLayout({

@@ -14,6 +14,20 @@ export const coston2 = {
   testnet: true,
 } as const satisfies Chain
 
+export const coston = {
+  id: 16,
+  name: "Flare Coston",
+  nativeCurrency: { name: "Coston Flare", symbol: "CFLR", decimals: 18 },
+  rpcUrls: {
+    default: { http: ["https://coston-api.flare.network/ext/C/rpc"] },
+    public: { http: ["https://coston-api.flare.network/ext/C/rpc"] },
+  },
+  blockExplorers: {
+    default: { name: "Coston Explorer", url: "https://coston-explorer.flare.network" },
+  },
+  testnet: true,
+} as const satisfies Chain
+
 export const songbird = {
   id: 19,
   name: "Songbird",
@@ -40,10 +54,11 @@ export const flare = {
   },
 } as const satisfies Chain
 
-export const SUPPORTED_CHAINS = [coston2, songbird, flare] as const
+export const SUPPORTED_CHAINS = [coston2, coston, songbird, flare] as const
 
 export const CHAIN_NAMES: Record<number, string> = {
   114: "Coston2",
+  16: "Coston",
   19: "Songbird",
   14: "Flare",
 }
