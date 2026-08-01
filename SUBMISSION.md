@@ -107,9 +107,11 @@ Umbra encrypts transaction amounts during transit, obscures recipient addresses 
 
 **Supported Bridge Tokens**: MockUSDC, USDT0 (`0xC1A5B41512496B80903D1f32d6dEa3a73212E71F`), FXRP (`0x0b6A3645c240605887a5532109323A3E12273dc7`) — the latter two claimable free from the official Flare faucet
 
-**Network**: Coston2 Testnet (Chain ID: 114)
+**Network**: Coston2 Testnet (Chain ID: 114) + Coston Testnet (Chain ID: 16)
 
 **Deployment Script**: `contracts/scripts/DeployUmbra.s.sol`
+
+The same contracts are also deployed on **Coston (Chain ID: 16)** at identical addresses (deterministic CREATE). A live end-to-end transfer was executed: 5 USDT0 bridged Coston2 → Coston with privacy mode, amount encrypted via ConfidentialCompute, then completed on-chain with a verified proof.
 
 ---
 
