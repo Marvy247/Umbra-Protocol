@@ -18,7 +18,7 @@ export function useUmbraBridge() {
       setTxError(null)
       if (!chainId) { const e = "No chain connected"; setTxError(e); toast.error(e); throw new Error(e) }
       const invalid = (addr: Address) => !addr || addr === "0x"
-      if (invalid(bridgeAddress)) { const e = "Bridge not deployed on this network"; setTxError(e); toast.error(e); throw new Error(e) }
+      if (invalid(bridgeAddress)) { const e = `Bridge not deployed on this network (wallet chainId: ${chainId})`; setTxError(e); toast.error(e); throw new Error(e) }
       if (invalid(token)) { const e = "Token not available on the selected source chain"; setTxError(e); toast.error(e); throw new Error(e) }
       if (!recipient || recipient === "0x") { const e = "Invalid recipient address"; setTxError(e); toast.error(e); throw new Error(e) }
       const parsed = parseUnits(amount, decimals)
@@ -48,7 +48,7 @@ export function useUmbraBridge() {
       setTxError(null)
       if (!chainId) { const e = "No chain connected"; setTxError(e); toast.error(e); throw new Error(e) }
       const invalid = (addr: Address) => !addr || addr === "0x"
-      if (invalid(bridgeAddress)) { const e = "Bridge not deployed on this network"; setTxError(e); toast.error(e); throw new Error(e) }
+      if (invalid(bridgeAddress)) { const e = `Bridge not deployed on this network (wallet chainId: ${chainId})`; setTxError(e); toast.error(e); throw new Error(e) }
       if (invalid(token)) { const e = "Token not available on the selected source chain"; setTxError(e); toast.error(e); throw new Error(e) }
       if (!recipient || recipient === "0x") { const e = "Invalid recipient address"; setTxError(e); toast.error(e); throw new Error(e) }
       const secret = `0x${Array.from(crypto.getRandomValues(new Uint8Array(32)))
