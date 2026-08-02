@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useAccount, useSwitchChain } from "wagmi"
 import { parseEther, type Address } from "viem"
 import { motion } from "framer-motion"
@@ -30,6 +30,10 @@ export function BridgeForm() {
   const [privacyEnabled, setPrivacyEnabled] = useState(true)
   const [claimSecret, setClaimSecret] = useState<`0x${string}` | null>(null)
   const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    setToken((t) => (getTokenAddress(sourceChain, t) === "0x" ? "USDC" : t))
+  }, [sourceChain])
 
   const wrongNetwork = isConnected && chainId !== undefined && chainId !== sourceChain
 
@@ -128,19 +132,27 @@ export function BridgeForm() {
         <div className="space-y-2">
           <label className="text-xs text-white/50 font-medium">Token</label>
           <div className="grid grid-cols-3 gap-2">
-            {TOKEN_SYMBOLS.map((t) => (
-              <button
-                key={t}
-                onClick={() => setToken(t)}
-                className={`px-3 py-2 rounded-xl border text-sm font-medium transition-all ${
-                  token === t
-                    ? "bg-purple-600/20 border-purple-500/50 text-purple-300"
-                    : "bg-white/[0.04] border-white/[0.08] text-white/50 hover:border-white/[0.16]"
-                }`}
-              >
-                {t}
-              </button>
-            ))}
+            {TOKEN_SYMBOLS.map((t) => {
+              const available = getTokenAddress(sourceChain, t) !== "0x"
+              const selected = token === t
+              return (
+                <button
+                  key={t}
+                  onClick={() => available && setToken(t)}
+                  disabled={!available}
+                  title={available ? undefined : `${t} not available on ${CHAIN_NAMES[sourceChain]}`}
+                  className={`px-3 py-2 rounded-xl border text-sm font-medium transition-all ${
+                    !available
+                      ? "bg-white/[0.02] border-white/[0.05] text-white/20 cursor-not-allowed"
+                      : selected
+                        ? "bg-purple-600/20 border-purple-500/50 text-purple-300"
+                        : "bg-white/[0.04] border-white/[0.08] text-white/50 hover:border-white/[0.16]"
+                  }`}
+                >
+                  {t}
+                </button>
+              )
+            })}
           </div>
           <div className="flex items-center justify-between pt-1">
             <a
