@@ -159,6 +159,31 @@ graph LR
 - **MEV Protection**: Encrypted data prevents front-running and sandwich attacks
 - **Verifiable Security**: Cryptographic proofs ensure correctness without revealing private data
 
+### Commitment-Based Private Claims (Tornado-style)
+
+- **Recipient Commitment**: Senders commit to `keccak256(secret, recipient)` instead of
+  revealing a recipient on-chain — the destination is hidden until claim time
+- **Permissionless Claims**: Anyone holding the secret can `claimTransfer` from any wallet;
+  the owner cannot front-run or censor the claim
+- **Claim Links**: The dApp generates a portable claim link (transferId + secret) to share
+  with the recipient
+- **Trustless Finality (roadmap)**: source-chain deposits are proven via the Flare Data
+  Connector / State Connector instead of a trusted relayer — see
+  [FDC integration design](contracts/docs/FDC-INTEGRATION.md)
+
+### Automated Relayer Bot
+
+- **Live `relayer/` bot** (Node + viem) watches `BridgeInitiated` events on Coston2 and
+  Coston, auto-completes public transfers in seconds
+- Skips commitment transfers (waiting for the rightful claimer) and private transfers
+  (manual proof)
+- Cursor persistence (`.cursors.json`) so restarts resume exactly where they left off
+
+### Live Bridge Activity Feed
+
+- The bridge page streams the latest transfers from both testnets with a live indicator
+- Each entry links to the explorer; private transfers show an encrypted-amount badge
+
 ### Private Liquidity Pools
 
 - **Hidden Positions**: Liquidity providers can obscure their position sizes
@@ -753,12 +778,19 @@ Current implementation uses OpenZeppelin's audited libraries. Full independent a
 - [x] Privacy layer integration (demo)
 - [x] Frontend interface
 - [x] Coston2 testnet deployment
-- [ ] Comprehensive testing
-- [ ] Security documentation
+- [x] Coston testnet deployment (identical addresses)
+- [x] Real faucet tokens (USDT0, FXRP) registered
+- [x] Commitment-based private claims (initiateBridgePrivate / claimTransfer)
+- [x] Live relayer bot (auto-completes public transfers)
+- [x] Live activity feed + claim page in dApp
+- [x] Comprehensive testing (36 contract tests, via_ir + optimizer)
+- [x] Security documentation
 
 ### Phase 2: Production Ready (Month 1-2)
 
-- [ ] Full Flare Confidential Compute integration
+- [ ] Flare Data Connector / State Connector integration for trustless finality
+      (design in `contracts/docs/FDC-INTEGRATION.md`)
+- [ ] Full Flare Confidential Compute integration (real TEE/MPC attestation)
 - [ ] Security audit by reputable firm
 - [ ] Multi-signature ownership implementation
 - [ ] Advanced privacy features (destination encryption)

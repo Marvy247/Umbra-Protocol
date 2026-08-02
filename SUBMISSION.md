@@ -96,12 +96,14 @@ Umbra encrypts transaction amounts during transit, obscures recipient addresses 
 
 | Contract | Address | Explorer Link |
 |----------|---------|---------------|
-| UmbraBridge | `0x696dcc6e2b95d57f954d9fe78ebf0e8b75ecea65` | [View on Explorer](https://coston2-explorer.flare.network/address/0x696dcc6e2b95d57f954d9fe78ebf0e8b75ecea65) |
+| UmbraBridge | `0x3aa78d46c03be6a0e58ff0d3e83a6d8ff0a56903` | [View on Explorer](https://coston2-explorer.flare.network/address/0x3aa78d46c03be6a0e58ff0d3e83a6d8ff0a56903) |
 | PrivacyPool | `0xaA5685419dBd36d93dD4627da89B8f94c39399C4` | [View on Explorer](https://coston2-explorer.flare.network/address/0xaA5685419dBd36d93dD4627da89B8f94c39399C4) |
 | ConfidentialCompute | `0x391926D40EF9d7e94f5656c4d0A8698714ff20Af` | [View on Explorer](https://coston2-explorer.flare.network/address/0x391926D40EF9d7e94f5656c4d0A8698714ff20Af) |
 | MockUSDC (Test Token) | `0xe377Cb5aAB782315eF5bDa4ABA1be953a7156925` | [View on Explorer](https://coston2-explorer.flare.network/address/0xe377Cb5aAB782315eF5bDa4ABA1be953a7156925) |
 
-**Deployment Status**: Deployed on Coston2 (Chain ID: 114)
+**Deployment Status**: Deployed on Coston2 (Chain ID: 114) and Coston (Chain ID: 16) — the
+Coston bridge is `0x696dcc6e2b95d57f954d9fe78ebf0e8b75ecea65` (deterministic CREATE gives
+per-chain addresses; token/chain registration differs per chain).
 
 **Verification Status**: PrivacyPool, ConfidentialCompute, MockUSDC verified on the Coston2 block explorer
 
@@ -109,9 +111,14 @@ Umbra encrypts transaction amounts during transit, obscures recipient addresses 
 
 **Network**: Coston2 Testnet (Chain ID: 114) + Coston Testnet (Chain ID: 16)
 
-**Deployment Script**: `contracts/scripts/DeployUmbra.s.sol`
+**Deployment Script**: `contracts/scripts/DeployUmbra.s.sol` / `RedeployBridge.s.sol`
 
-The same contracts are also deployed on **Coston (Chain ID: 16)** at identical addresses (deterministic CREATE). A live end-to-end transfer was executed: 5 USDT0 bridged Coston2 → Coston with privacy mode, amount encrypted via ConfidentialCompute, then completed on-chain with a verified proof.
+**Live on-chain evidence**:
+- Public transfer auto-completed by the relayer bot: 5 USDT0 Coston2 → Coston
+  (`BridgeInitiated` tx `0x46de2841...` → bot-completed tx `0x6c1a93fe...`)
+- Commitment privacy transfer created + claimed with a secret:
+  `initiateBridgePrivate` → `claimTransfer` tx `0x35e8afea...` (amount stayed encrypted until claim)
+- Pool seeded with 100,000 MockUSDC liquidity
 
 ---
 
@@ -255,6 +262,22 @@ The most important UI innovation is the **Privacy Toggle** component that:
 
 This component makes privacy **visible and understandable** to users, which is critical for adoption.
 
+### Key Innovation 2: Commitment-Based Private Claims
+
+Going beyond the toggle, private transfers now use a **Tornado-style recipient commitment**:
+- Sender never reveals the destination on-chain — only `keccak256(secret, recipient)`
+- After the deposit confirms, the dApp emits a **claim link** (transferId + secret) to share with the recipient
+- The recipient claims from any wallet via `/claim` — permissionless, owner cannot front-run
+- The amount remains encrypted in Confidential Compute until the exact claim transaction
+- Demo flow: 5 USDT0 commitment transfer created and claimed live on Coston2
+
+### Key Innovation 3: Automated Relayer Bot
+
+`relayer/` (Node + viem) watches both testnets and auto-completes public transfers in seconds:
+- Skips commitment transfers (waiting for the rightful claimer) and private transfers
+- Persists cursors across restarts; dry-run mode for safe testing
+- Live proof: public transfer initiated → bot completed it automatically
+
 ### Documentation Created
 
 - Comprehensive README.md (860 lines)
@@ -263,6 +286,7 @@ This component makes privacy **visible and understandable** to users, which is c
 - Deployment guides
 - Testing procedures
 - Security considerations
+- **FDC/State Connector trustless-finality design** (`contracts/docs/FDC-INTEGRATION.md`)
 - This submission document
 
 ---
@@ -274,14 +298,17 @@ This component makes privacy **visible and understandable** to users, which is c
 **Core Functionality**:
 - ✅ Bridge assets between chains with privacy mode
 - ✅ Encrypt transaction amounts during transit
+- ✅ Commitment-based private transfers (initiateBridgePrivate / claimTransfer)
 - ✅ Private LP matching and fee distribution
 - ✅ Wallet connection (MetaMask, WalletConnect)
 - ✅ Real-time transaction status tracking
 - ✅ Add/remove liquidity with privacy option
 - ✅ Fee calculation and distribution
+- ✅ Automated relayer bot (public transfers complete in seconds)
+- ✅ Live activity feed on the bridge page
 
 **Quality Metrics**:
-- ✅ 32/32 tests passing (100%)
+- ✅ 36/36 tests passing (100%, via_ir + optimizer)
 - ✅ TypeScript for type safety
 - ✅ Zero critical security issues
 - ✅ Gas-optimized contract functions
