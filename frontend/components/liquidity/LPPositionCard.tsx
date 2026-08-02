@@ -1,15 +1,17 @@
 "use client"
 
 import { useAccount } from "wagmi"
-import { formatEther, type Address } from "viem"
+import type { Address } from "viem"
 import { motion } from "framer-motion"
 import { Wallet, Lock, TrendingUp, Gift } from "lucide-react"
 import { useReadContract } from "wagmi"
 import { POOL_ABI, getContractAddress } from "@/lib/contracts"
 import { getTokenAddress } from "@/lib/contracts/addresses"
 import { usePrivacyPool } from "@/hooks/usePrivacyPool"
-import { cn } from "@/lib/utils"
-import { Skeleton, SkeletonCard } from "@/components/ui/skeleton"
+import { cn, fmtUnits } from "@/lib/utils"
+import { SkeletonCard } from "@/components/ui/skeleton"
+
+const USDC_DECIMALS = 6
 
 export function LPPositionCard() {
   const { address, chainId, isConnected } = useAccount()
@@ -22,7 +24,7 @@ export function LPPositionCard() {
     abi: POOL_ABI,
     functionName: "getLPPosition",
     args: address ? [address] : undefined,
-    query: { enabled: !!address },
+    query: { enabled: !!address, refetchInterval: 8000 },
   })
 
   const { data: available, isLoading: liqLoading } = useReadContract({
@@ -30,6 +32,7 @@ export function LPPositionCard() {
     abi: POOL_ABI,
     functionName: "getAvailableLiquidity",
     args: [usdcAddress],
+    query: { refetchInterval: 8000 },
   })
 
   if (!isConnected) {
@@ -75,22 +78,22 @@ export function LPPositionCard() {
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div className="bg-white/[0.04] rounded-xl p-4">
+      <div className="grid grid-cols-2 gap-3 min-w-0">
+        <div className="bg-white/[0.04] rounded-xl p-4 min-w-0">
           <p className="text-xs text-white/40 mb-1">Shares</p>
-          <p className="text-lg font-semibold text-white">{formatEther(pos.shares)}</p>
+          <p className="text-lg font-semibold text-white truncate" title={fmtUnits(pos.shares, USDC_DECIMALS, 6)}>{fmtUnits(pos.shares, USDC_DECIMALS)}</p>
         </div>
-        <div className="bg-white/[0.04] rounded-xl p-4">
+        <div className="bg-white/[0.04] rounded-xl p-4 min-w-0">
           <p className="text-xs text-white/40 mb-1">Deposited</p>
-          <p className="text-lg font-semibold text-white">{formatEther(pos.amountDeposited)} USDC</p>
+          <p className="text-lg font-semibold text-white truncate" title={fmtUnits(pos.amountDeposited, USDC_DECIMALS, 6)}>{fmtUnits(pos.amountDeposited, USDC_DECIMALS)} USDC</p>
         </div>
-        <div className="bg-white/[0.04] rounded-xl p-4">
+        <div className="bg-white/[0.04] rounded-xl p-4 min-w-0">
           <p className="text-xs text-white/40 mb-1">Fees Earned</p>
-          <p className="text-lg font-semibold text-white">{formatEther(pos.feesEarned)} USDC</p>
+          <p className="text-lg font-semibold text-white truncate" title={fmtUnits(pos.feesEarned, USDC_DECIMALS, 6)}>{fmtUnits(pos.feesEarned, USDC_DECIMALS)} USDC</p>
         </div>
-        <div className="bg-white/[0.04] rounded-xl p-4">
+        <div className="bg-white/[0.04] rounded-xl p-4 min-w-0">
           <p className="text-xs text-white/40 mb-1">Pool Liquidity</p>
-          <p className="text-lg font-semibold text-white">{availableLiq ? formatEther(availableLiq) : "0"} USDC</p>
+          <p className="text-lg font-semibold text-white truncate" title={availableLiq ? fmtUnits(availableLiq, USDC_DECIMALS, 6) : "0"}>{availableLiq ? fmtUnits(availableLiq, USDC_DECIMALS) : "0"} USDC</p>
         </div>
       </div>
 

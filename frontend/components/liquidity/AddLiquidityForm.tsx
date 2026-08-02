@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { useAccount, useReadContract, useWaitForTransactionReceipt, useWriteContract } from "wagmi"
-import { parseUnits, type Address } from "viem"
+import { parseUnits, parseAbiItem, decodeEventLog, type Address } from "viem"
 import { motion } from "framer-motion"
-import { Plus, Lock, Eye, Check } from "lucide-react"
+import { Lock, Eye, Check, Coins, Layers, ShieldCheck, CalendarClock } from "lucide-react"
 import { ConnectWallet } from "@/components/wallet/ConnectWallet"
 import { AmountInput } from "@/components/bridge/AmountInput"
 import { usePrivacyPool } from "@/hooks/usePrivacyPool"
@@ -12,7 +12,7 @@ import { useTokenBalance } from "@/hooks/useTokenBalance"
 import { getContractAddress, getTokenAddress } from "@/lib/contracts/addresses"
 import { ERC20_ABI } from "@/lib/contracts"
 import { toast } from "sonner"
-import { cn } from "@/lib/utils"
+import { cn, fmtUnits } from "@/lib/utils"
 
 export function AddLiquidityForm() {
   const { address, isConnected, chainId } = useAccount()
@@ -44,6 +44,26 @@ export function AddLiquidityForm() {
 
   const txState = isPending ? "pending" : isConfirming ? "confirming" : receipt ? "success" : "idle"
   const showApprove = needsApproval && approveReceipt === undefined
+
+  const depositResult = useMemo(() => {
+    if (!receipt || receipt.status !== "success") return null
+    const poolLog = [...receipt.logs].reverse().find((l) => l.address?.toLowerCase() === poolAddress.toLowerCase())
+    if (!poolLog) return null
+    try {
+      const item = parseAbiItem(
+        "event LiquidityAdded(address provider, address token, uint256 amount, uint256 shares, bool isPrivate, uint256 timestamp)",
+      )
+      const { args } = decodeEventLog({ abi: [item], data: poolLog.data, topics: poolLog.topics })
+      return {
+        amount: args.amount as bigint,
+        shares: args.shares as bigint,
+        isPrivate: args.isPrivate as boolean,
+        timestamp: args.timestamp as bigint,
+      }
+    } catch {
+      return null
+    }
+  }, [receipt, poolAddress])
 
   const handleAdd = async () => {
     if (!amount) return
@@ -122,7 +142,41 @@ export function AddLiquidityForm() {
         <ConnectWallet className="w-full justify-center py-3.5" />
       )}
 
-      {txState === "success" && (
+      {depositResult && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-green-500/[0.06] border border-green-500/25 rounded-2xl p-5 space-y-4"
+        >
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-green-400" />
+            <p className="text-sm font-semibold text-green-300">Liquidity added successfully</p>
+          </div>
+          <div className="grid grid-cols-2 gap-3 min-w-0">
+            <div className="bg-white/[0.04] rounded-xl p-3.5 min-w-0">
+              <p className="text-[11px] text-white/40 mb-1 flex items-center gap-1"><Coins className="w-3 h-3" /> Deposited</p>
+              <p className="text-base font-semibold text-white truncate" title={fmtUnits(depositResult.amount, 6, 6)}>{fmtUnits(depositResult.amount, 6)} USDC</p>
+            </div>
+            <div className="bg-white/[0.04] rounded-xl p-3.5 min-w-0">
+              <p className="text-[11px] text-white/40 mb-1 flex items-center gap-1"><Layers className="w-3 h-3" /> Shares Received</p>
+              <p className="text-base font-semibold text-white truncate" title={fmtUnits(depositResult.shares, 6, 6)}>{fmtUnits(depositResult.shares, 6)}</p>
+            </div>
+            <div className="bg-white/[0.04] rounded-xl p-3.5 min-w-0">
+              <p className="text-[11px] text-white/40 mb-1">Visibility</p>
+              <p className="text-base font-semibold text-white flex items-center gap-1.5 truncate">
+                {depositResult.isPrivate ? <><Lock className="w-3.5 h-3.5 text-purple-400" /> Private</> : <><Eye className="w-3.5 h-3.5 text-cyan-400" /> Public</>}
+              </p>
+            </div>
+            <div className="bg-white/[0.04] rounded-xl p-3.5 min-w-0">
+              <p className="text-[11px] text-white/40 mb-1 flex items-center gap-1"><CalendarClock className="w-3 h-3" /> Deposited On</p>
+              <p className="text-base font-semibold text-white truncate">{new Date(Number(depositResult.timestamp) * 1000).toLocaleDateString()}</p>
+            </div>
+          </div>
+          <p className="text-[11px] text-green-400/60 text-center">Your updated position is shown in the "Your LP Position" card</p>
+        </motion.div>
+      )}
+
+      {txState === "success" && !depositResult && (
         <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-xs text-green-400/70 text-center">
           Liquidity added successfully
         </motion.p>
