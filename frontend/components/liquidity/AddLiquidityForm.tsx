@@ -1,31 +1,54 @@
 "use client"
 
-import { useState } from "react"
-import { useAccount } from "wagmi"
-import { parseEther, type Address } from "viem"
+import { useMemo, useState } from "react"
+import { useAccount, useReadContract, useWaitForTransactionReceipt, useWriteContract } from "wagmi"
+import { parseUnits, type Address } from "viem"
 import { motion } from "framer-motion"
-import { Plus, Lock, Eye } from "lucide-react"
+import { Plus, Lock, Eye, Check } from "lucide-react"
 import { ConnectWallet } from "@/components/wallet/ConnectWallet"
 import { AmountInput } from "@/components/bridge/AmountInput"
 import { usePrivacyPool } from "@/hooks/usePrivacyPool"
 import { useTokenBalance } from "@/hooks/useTokenBalance"
-import { getTokenAddress } from "@/lib/contracts/addresses"
+import { getContractAddress, getTokenAddress } from "@/lib/contracts/addresses"
+import { ERC20_ABI } from "@/lib/contracts"
+import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 
 export function AddLiquidityForm() {
   const { address, isConnected, chainId } = useAccount()
   const { addLiquidity, isPending, isConfirming, receipt } = usePrivacyPool()
   const usdcAddress = chainId ? getTokenAddress(chainId, "usdc") : "0x"
+  const poolAddress = chainId ? getContractAddress(chainId, "privacyPool") : "0x"
   const { balance } = useTokenBalance(usdcAddress)
 
   const [amount, setAmount] = useState("")
   const [isPrivate, setIsPrivate] = useState(false)
 
+  const parsed = useMemo(() => (amount ? parseUnits(amount, 6) : 0n), [amount])
+
+  const { data: allowance } = useReadContract({
+    address: usdcAddress,
+    abi: ERC20_ABI,
+    functionName: "allowance",
+    args: address && poolAddress ? [address, poolAddress] : undefined,
+    query: { enabled: !!address && !!poolAddress && usdcAddress !== "0x" },
+  })
+
+  const needsApproval = (allowance as bigint | undefined) === undefined ? false : (allowance as bigint) < parsed
+  const { writeContract: approve, data: approveHash, isPending: isApproving } = useWriteContract()
+  const { data: approveReceipt } = useWaitForTransactionReceipt({ hash: approveHash })
+
   const txState = isPending ? "pending" : isConfirming ? "confirming" : receipt ? "success" : "idle"
+  const showApprove = parsed > 0n && needsApproval && approveReceipt === undefined
 
   const handleAdd = async () => {
     if (!amount) return
     try {
+      if (needsApproval) {
+        await approve({ address: usdcAddress, abi: ERC20_ABI, functionName: "approve", args: [poolAddress, parsed] })
+        toast.success("Approval sent — confirm in wallet")
+        return
+      }
       await addLiquidity(usdcAddress, amount, isPrivate)
       setAmount("")
     } catch (e) {
@@ -74,13 +97,23 @@ export function AddLiquidityForm() {
       </div>
 
       {isConnected ? (
-        <button
-          onClick={handleAdd}
-          disabled={!amount || isPending}
-          className="w-full bg-gradient-to-r from-purple-700 to-purple-600 hover:from-purple-600 hover:to-purple-500 text-white font-semibold text-sm px-6 py-3.5 rounded-xl transition-all duration-200 shadow-lg shadow-purple-900/30 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-        >
-          {isPending ? "Confirm..." : "Add Liquidity"}
-        </button>
+        showApprove ? (
+          <button
+            onClick={handleAdd}
+            disabled={!amount || isApproving}
+            className="w-full bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white font-semibold text-sm px-6 py-3.5 rounded-xl transition-all duration-200 shadow-lg shadow-amber-900/30 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          >
+            {isApproving ? "Confirm..." : <><Check className="w-4 h-4" /> Approve USDC first</>}
+          </button>
+        ) : (
+          <button
+            onClick={handleAdd}
+            disabled={!amount || isPending}
+            className="w-full bg-gradient-to-r from-purple-700 to-purple-600 hover:from-purple-600 hover:to-purple-500 text-white font-semibold text-sm px-6 py-3.5 rounded-xl transition-all duration-200 shadow-lg shadow-purple-900/30 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          >
+            {isPending ? "Confirm..." : "Add Liquidity"}
+          </button>
+        )
       ) : (
         <ConnectWallet className="w-full justify-center py-3.5" />
       )}

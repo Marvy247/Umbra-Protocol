@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react"
 import { useWriteContract, useReadContract, useWaitForTransactionReceipt, useAccount } from "wagmi"
-import { parseEther, type Address } from "viem"
+import { parseUnits, type Address } from "viem"
 import { POOL_ABI, getContractAddress } from "@/lib/contracts"
 import { toast } from "sonner"
 
@@ -20,7 +20,7 @@ export function usePrivacyPool() {
           address: poolAddress,
           abi: POOL_ABI,
           functionName: "addLiquidity",
-          args: [token, parseEther(amount), isPrivate],
+          args: [token, parseUnits(amount, 6), isPrivate],
         })
         toast.success("Liquidity added — confirm in wallet")
         return result
@@ -42,7 +42,7 @@ export function usePrivacyPool() {
           address: poolAddress,
           abi: POOL_ABI,
           functionName: "removeLiquidity",
-          args: [token, parseEther(shares)],
+          args: [token, parseUnits(shares, 6)],
         })
         toast.success("Liquidity removed")
         return result
