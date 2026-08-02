@@ -59,15 +59,58 @@ contract UmbraBridge is IUmbraBridge, Ownable, ReentrancyGuard, Pausable {
         require(supportedChains[destChainId], "UmbraBridge: unsupported chain");
         require(recipient != address(0), "UmbraBridge: invalid recipient");
         require(BridgeLib.validateTransferAmount(amount, minTransferAmount, maxTransferAmount), "UmbraBridge: invalid amount");
-
-        uint256 fee = BridgeLib.calculateFee(amount, bridgeFee);
-        require(msg.value >= fee, "UmbraBridge: insufficient fee");
+        require(msg.value >= _fee(amount), "UmbraBridge: insufficient fee");
 
         _nonce++;
         transferId = PrivacyLib.generateTransferId(msg.sender, _nonce, block.timestamp);
 
         IERC20(token).safeTransferFrom(msg.sender, address(this), amount);
 
+        _storeTransfer(token, amount, destChainId, recipient, isPrivate, bytes32(0), transferId);
+
+        if (isPrivate) {
+            _encryptAmount(amount, transferId);
+        }
+
+        emit BridgeInitiated(transferId, msg.sender, token, destChainId, isPrivate, block.timestamp);
+    }
+
+    function initiateBridgePrivate(
+        address token,
+        uint256 amount,
+        uint256 destChainId,
+        bytes32 recipientCommitment
+    ) external payable whenNotPaused nonReentrant returns (bytes32 transferId) {
+        require(supportedTokens[token], "UmbraBridge: unsupported token");
+        require(supportedChains[destChainId], "UmbraBridge: unsupported chain");
+        require(recipientCommitment != bytes32(0), "UmbraBridge: invalid commitment");
+        require(BridgeLib.validateTransferAmount(amount, minTransferAmount, maxTransferAmount), "UmbraBridge: invalid amount");
+        require(msg.value >= _fee(amount), "UmbraBridge: insufficient fee");
+
+        _nonce++;
+        transferId = PrivacyLib.generateTransferId(msg.sender, _nonce, block.timestamp);
+
+        IERC20(token).safeTransferFrom(msg.sender, address(this), amount);
+
+        _storeTransfer(token, amount, destChainId, address(0), true, recipientCommitment, transferId);
+        _encryptAmount(amount, transferId);
+
+        emit BridgeInitiated(transferId, msg.sender, token, destChainId, true, block.timestamp);
+    }
+
+    function _fee(uint256 amount) internal view returns (uint256) {
+        return BridgeLib.calculateFee(amount, bridgeFee);
+    }
+
+    function _storeTransfer(
+        address token,
+        uint256 amount,
+        uint256 destChainId,
+        address recipient,
+        bool isPrivate,
+        bytes32 recipientCommitment,
+        bytes32 transferId
+    ) internal {
         Transfer storage t = transfers[transferId];
         t.id = transferId;
         t.sender = msg.sender;
@@ -78,20 +121,19 @@ contract UmbraBridge is IUmbraBridge, Ownable, ReentrancyGuard, Pausable {
         t.isPrivate = isPrivate;
         t.status = TransferStatus.Pending;
         t.timestamp = block.timestamp;
-        t.fee = fee;
+        t.fee = BridgeLib.calculateFee(amount, bridgeFee);
+        t.recipientCommitment = recipientCommitment;
 
         activeTransfers.push(transferId);
         userTransfers[msg.sender].push(transferId);
         totalVolume += amount;
         totalTransfers++;
+    }
 
-        if (isPrivate) {
-            bytes memory encrypted = confidentialCompute.encryptAmount(amount, transferId);
-            t.encryptedData = encrypted;
-            emit PrivacyEnabled(transferId, encrypted);
-        }
-
-        emit BridgeInitiated(transferId, msg.sender, token, destChainId, isPrivate, block.timestamp);
+    function _encryptAmount(uint256 amount, bytes32 transferId) internal {
+        bytes memory encrypted = confidentialCompute.encryptAmount(amount, transferId);
+        transfers[transferId].encryptedData = encrypted;
+        emit PrivacyEnabled(transferId, encrypted);
     }
 
     function completeTransfer(
@@ -100,6 +142,7 @@ contract UmbraBridge is IUmbraBridge, Ownable, ReentrancyGuard, Pausable {
     ) external onlyOwner validTransfer(transferId) nonReentrant {
         Transfer storage t = transfers[transferId];
         require(t.status == TransferStatus.Pending, "UmbraBridge: invalid status");
+        require(t.recipientCommitment == bytes32(0), "UmbraBridge: commitment transfer");
 
         t.status = TransferStatus.Processing;
 
@@ -110,6 +153,30 @@ contract UmbraBridge is IUmbraBridge, Ownable, ReentrancyGuard, Pausable {
             require(confidentialCompute.verifyPrivateExecution(transferId, proof), "UmbraBridge: invalid proof");
             amount = confidentialCompute.decryptAmount(transferId);
         }
+
+        IERC20(t.token).safeTransfer(recipient, amount);
+        t.status = TransferStatus.Completed;
+
+        _removeActiveTransfer(transferId);
+
+        emit TransferCompleted(transferId, recipient, amount, block.timestamp);
+    }
+
+    function claimTransfer(
+        bytes32 transferId,
+        bytes32 secret,
+        address recipient
+    ) external validTransfer(transferId) nonReentrant {
+        Transfer storage t = transfers[transferId];
+        require(t.status == TransferStatus.Pending, "UmbraBridge: invalid status");
+        require(t.recipientCommitment != bytes32(0), "UmbraBridge: not a commitment transfer");
+        require(keccak256(abi.encodePacked(secret, recipient)) == t.recipientCommitment, "UmbraBridge: invalid secret");
+
+        require(confidentialCompute.verifyPrivateExecution(transferId, t.encryptedData), "UmbraBridge: invalid proof");
+
+        t.status = TransferStatus.Processing;
+        uint256 amount = confidentialCompute.decryptAmount(transferId);
+        t.recipient = recipient;
 
         IERC20(t.token).safeTransfer(recipient, amount);
         t.status = TransferStatus.Completed;

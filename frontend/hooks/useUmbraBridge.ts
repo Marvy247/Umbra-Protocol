@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react"
 import { useWriteContract, useReadContract, useWaitForTransactionReceipt, useAccount } from "wagmi"
-import { parseUnits, type Address } from "viem"
+import { parseUnits, keccak256, encodePacked, type Address } from "viem"
 import { BRIDGE_ABI, getContractAddress } from "@/lib/contracts"
 import { toast } from "sonner"
 
@@ -37,6 +37,56 @@ export function useUmbraBridge() {
       }
     },
     [chainId, bridgeAddress, writeContract],
+  )
+
+  const initiateBridgePrivate = useCallback(
+    async (token: Address, amount: string, destChainId: number, recipient: Address, decimals = 18) => {
+      setTxError(null)
+      if (!chainId) { const e = "No chain connected"; setTxError(e); toast.error(e); throw new Error(e) }
+      const secret = `0x${Array.from(crypto.getRandomValues(new Uint8Array(32)))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("")}` as `0x${string}`
+      const commitment = keccak256(encodePacked(["bytes32", "address"], [secret, recipient]))
+      const parsed = parseUnits(amount, decimals)
+      const fee = (parsed * BigInt(30)) / BigInt(10000)
+      try {
+        const result = await writeContract({
+          address: bridgeAddress,
+          abi: BRIDGE_ABI,
+          functionName: "initiateBridgePrivate",
+          args: [token, parsed, BigInt(destChainId), commitment],
+          value: fee as any,
+        })
+        toast.success("Bridge initiated — confirm in wallet")
+        return { result, secret, commitment }
+      } catch (e: any) {
+        const msg = e?.shortMessage ?? e?.message ?? "Transaction rejected"
+        setTxError(msg)
+        toast.error(msg)
+        throw e
+      }
+    },
+    [chainId, bridgeAddress, writeContract],
+  )
+
+  const claimTransfer = useCallback(
+    async (transferId: `0x${string}`, secret: `0x${string}`, recipient: Address) => {
+      setTxError(null)
+      try {
+        return await writeContract({
+          address: bridgeAddress,
+          abi: BRIDGE_ABI,
+          functionName: "claimTransfer",
+          args: [transferId, secret, recipient],
+        })
+      } catch (e: any) {
+        const msg = e?.shortMessage ?? e?.message ?? "Claim failed"
+        setTxError(msg)
+        toast.error(msg)
+        throw e
+      }
+    },
+    [bridgeAddress, writeContract],
   )
 
   const completeTransfer = useCallback(
@@ -83,6 +133,8 @@ export function useUmbraBridge() {
 
   return {
     initiateBridge,
+    initiateBridgePrivate,
+    claimTransfer,
     completeTransfer,
     cancelTransfer,
     hash,

@@ -38,7 +38,6 @@ contract DeployUmbra is Script {
         bridge.addSupportedToken(0x0b6A3645c240605887a5532109323A3E12273dc7); // FXRP (Coston2)
         bridge.addSupportedChain(114);
         bridge.addSupportedChain(16);
-
         console.log("Deployment complete!");
         console.log("---");
         console.log("Save these addresses:");

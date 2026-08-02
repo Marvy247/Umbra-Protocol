@@ -4,18 +4,18 @@ import { useState } from "react"
 import { useAccount } from "wagmi"
 import { parseEther, type Address } from "viem"
 import { motion } from "framer-motion"
-import { ArrowDown, Droplets, Wallet } from "lucide-react"
+import { ArrowDown, Droplets, Wallet, Copy, Check, Lock } from "lucide-react"
 import { ConnectWallet } from "@/components/wallet/ConnectWallet"
 import { ChainSelector } from "./ChainSelector"
 import { AmountInput } from "./AmountInput"
 import { PrivacyToggle } from "./PrivacyToggle"
 import { TransactionStatus } from "./TransactionStatus"
 import { useUmbraBridge } from "@/hooks/useUmbraBridge"
-import { getTokenAddress, getTokenInfo, TOKEN_SYMBOLS, type TokenSymbol } from "@/lib/contracts/addresses"
+import { getContractAddress, getTokenAddress, getTokenInfo, TOKEN_SYMBOLS, type TokenSymbol } from "@/lib/contracts/addresses"
 
 export function BridgeForm() {
   const { address, isConnected, chainId } = useAccount()
-  const { initiateBridge, hash, isPending, isConfirming, receipt, error } = useUmbraBridge()
+  const { initiateBridge, initiateBridgePrivate, hash, isPending, isConfirming, receipt, error } = useUmbraBridge()
   const [token, setToken] = useState<TokenSymbol>("USDC")
   const tokenInfo = getTokenInfo(chainId ?? 114, token)
   const usdcAddress = chainId ? getTokenAddress(chainId, token) : "0x"
@@ -25,12 +25,35 @@ export function BridgeForm() {
   const [amount, setAmount] = useState("")
   const [recipient, setRecipient] = useState("")
   const [privacyEnabled, setPrivacyEnabled] = useState(true)
+  const [claimSecret, setClaimSecret] = useState<`0x${string}` | null>(null)
+  const [copied, setCopied] = useState(false)
 
   const txState = error ? "error" : isPending ? "pending" : isConfirming ? "confirming" : receipt ? "success" : "idle"
 
+  const bridgeAddr = chainId ? getContractAddress(chainId, "umbraBridge") : "0x"
+  const claimLink = claimSecret && receipt
+    ? `${typeof window !== "undefined" ? window.location.origin : ""}/claim?transferId=${
+        receipt.logs?.find((l) => l.address?.toLowerCase() === bridgeAddr.toLowerCase())?.topics?.[1] ?? ""
+      }&secret=${claimSecret}&chain=${sourceChain}`
+    : null
+
   const handleBridge = async () => {
     if (!address || !amount || !recipient) return
-    await initiateBridge(usdcAddress, amount, destChain, recipient as Address, privacyEnabled, tokenInfo.decimals)
+    if (privacyEnabled) {
+      const { secret } = await initiateBridgePrivate(usdcAddress, amount, destChain, recipient as Address, tokenInfo.decimals)
+      setClaimSecret(secret)
+    } else {
+      await initiateBridge(usdcAddress, amount, destChain, recipient as Address, false, tokenInfo.decimals)
+    }
+  }
+
+  const copyClaimLink = async () => {
+    if (!claimLink) return
+    try {
+      await navigator.clipboard.writeText(claimLink)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {}
   }
 
   const handleRetry = () => handleBridge()
@@ -99,8 +122,9 @@ export function BridgeForm() {
               <button
                 onClick={() => {
                   if (!tokenInfo.address || tokenInfo.address === "0x") return
-                  if (!window.ethereum) return
-                  window.ethereum
+                  const eth = (window as any).ethereum
+                  if (!eth) return
+                  eth
                     .request({
                       method: "wallet_watchAsset",
                       params: {
@@ -137,6 +161,33 @@ export function BridgeForm() {
         <PrivacyToggle enabled={privacyEnabled} onChange={setPrivacyEnabled} />
 
         <TransactionStatus state={txState} hash={hash} error={error ?? undefined} onRetry={handleRetry} />
+
+        {claimLink && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-3"
+          >
+            <div className="flex items-center gap-2 text-emerald-300 text-sm font-semibold">
+              <Lock className="w-4 h-4" />
+              Privacy transfer created — share the claim link with your recipient
+            </div>
+            <div className="flex items-center gap-2">
+              <code className="flex-1 bg-black/30 rounded-lg px-3 py-2 text-[11px] text-white/60 font-mono truncate">
+                {claimLink}
+              </code>
+              <button
+                onClick={copyClaimLink}
+                className="shrink-0 w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center hover:bg-emerald-500/30 transition-colors"
+              >
+                {copied ? <Check className="w-4 h-4 text-emerald-300" /> : <Copy className="w-4 h-4 text-emerald-300" />}
+              </button>
+            </div>
+            <p className="text-[11px] text-emerald-300/50">
+              The recipient claims with this link + their wallet — the amount stays encrypted until then.
+            </p>
+          </motion.div>
+        )}
       </motion.div>
 
       <motion.div

@@ -16,6 +16,7 @@ interface IUmbraBridge {
         uint256 timestamp;
         bytes encryptedData;
         uint256 fee;
+        bytes32 recipientCommitment;
     }
 
     event BridgeInitiated(
@@ -44,7 +45,15 @@ interface IUmbraBridge {
         bool isPrivate
     ) external payable returns (bytes32 transferId);
 
+    function initiateBridgePrivate(
+        address token,
+        uint256 amount,
+        uint256 destChainId,
+        bytes32 recipientCommitment
+    ) external payable returns (bytes32 transferId);
+
     function completeTransfer(bytes32 transferId, bytes memory proof) external;
+    function claimTransfer(bytes32 transferId, bytes32 secret, address recipient) external;
     function cancelTransfer(bytes32 transferId) external;
     function claimRefund(bytes32 transferId) external;
 

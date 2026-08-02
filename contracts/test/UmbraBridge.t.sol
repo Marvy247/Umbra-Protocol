@@ -16,6 +16,7 @@ contract UmbraBridgeTest is Test {
 
     address public alice = makeAddr("alice");
     address public bob = makeAddr("bob");
+    address public eve = makeAddr("eve");
     uint256 public constant BRIDGE_AMOUNT = 100 ether;
 
     event BridgeInitiated(
@@ -131,6 +132,91 @@ contract UmbraBridgeTest is Test {
 
         IUmbraBridge.Transfer memory t2 = bridge.getTransfer(transferId);
         assertEq(uint256(t2.status), uint256(IUmbraBridge.TransferStatus.Completed), "should be completed");
+    }
+
+    function testInitiateBridgeCommitment() public {
+        bytes32 secret = keccak256("test-secret");
+        bytes32 commitment = keccak256(abi.encodePacked(secret, bob));
+
+        vm.startPrank(alice);
+        token.approve(address(bridge), BRIDGE_AMOUNT);
+        bytes32 transferId = bridge.initiateBridgePrivate{ value: 0.3 ether }(
+            address(token),
+            BRIDGE_AMOUNT,
+            114,
+            commitment
+        );
+        vm.stopPrank();
+
+        IUmbraBridge.Transfer memory t = bridge.getTransfer(transferId);
+        assertTrue(t.isPrivate, "should be private");
+        assertEq(t.recipient, address(0), "recipient must be hidden");
+        assertEq(t.recipientCommitment, commitment, "commitment stored");
+        assertTrue(t.encryptedData.length > 0, "amount encrypted");
+    }
+
+    function testClaimTransferWithSecret() public {
+        bytes32 secret = keccak256("test-secret");
+        bytes32 commitment = keccak256(abi.encodePacked(secret, bob));
+
+        vm.startPrank(alice);
+        token.approve(address(bridge), BRIDGE_AMOUNT);
+        bytes32 transferId = bridge.initiateBridgePrivate{ value: 0.3 ether }(
+            address(token),
+            BRIDGE_AMOUNT,
+            114,
+            commitment
+        );
+        vm.stopPrank();
+
+        uint256 balanceBefore = token.balanceOf(bob);
+        vm.prank(alice);
+        bridge.claimTransfer(transferId, secret, bob);
+        uint256 balanceAfter = token.balanceOf(bob);
+
+        assertEq(balanceAfter - balanceBefore, BRIDGE_AMOUNT, "recipient should receive funds");
+        IUmbraBridge.Transfer memory t = bridge.getTransfer(transferId);
+        assertEq(uint256(t.status), uint256(IUmbraBridge.TransferStatus.Completed), "should be completed");
+        assertEq(t.recipient, bob, "recipient revealed at claim");
+    }
+
+    function testClaimTransferWrongSecret() public {
+        bytes32 secret = keccak256("test-secret");
+        bytes32 commitment = keccak256(abi.encodePacked(secret, bob));
+
+        vm.startPrank(alice);
+        token.approve(address(bridge), BRIDGE_AMOUNT);
+        bytes32 transferId = bridge.initiateBridgePrivate{ value: 0.3 ether }(
+            address(token),
+            BRIDGE_AMOUNT,
+            114,
+            commitment
+        );
+        vm.stopPrank();
+
+        vm.expectRevert("UmbraBridge: invalid secret");
+        vm.prank(eve);
+        bridge.claimTransfer(transferId, keccak256("wrong-secret"), bob);
+    }
+
+    function testOwnerCannotClaimCommitmentTransfer() public {
+        bytes32 secret = keccak256("test-secret");
+        bytes32 commitment = keccak256(abi.encodePacked(secret, bob));
+
+        vm.startPrank(alice);
+        token.approve(address(bridge), BRIDGE_AMOUNT);
+        bytes32 transferId = bridge.initiateBridgePrivate{ value: 0.3 ether }(
+            address(token),
+            BRIDGE_AMOUNT,
+            114,
+            commitment
+        );
+        vm.stopPrank();
+
+        address owner = bridge.owner();
+        vm.expectRevert("UmbraBridge: commitment transfer");
+        vm.prank(owner);
+        bridge.completeTransfer(transferId, "");
     }
 
     function testCancelTransfer() public {

@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion"
 import { BridgeForm } from "@/components/bridge/BridgeForm"
+import { ActivityFeed } from "@/components/bridge/ActivityFeed"
 import { AppLayout } from "@/components/app-layout"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { Shield, ArrowRightLeft, Lock } from "lucide-react"
@@ -84,6 +85,8 @@ export default function BridgePage() {
                 </li>
               </ul>
             </div>
+
+            <ActivityFeed />
           </motion.div>
         </div>
       </div>
