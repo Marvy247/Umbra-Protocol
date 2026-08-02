@@ -22,11 +22,14 @@ interface ChainSelectorProps {
   label: string
   value: number
   onChange: (chainId: number) => void
+  chains?: readonly number[]
 }
 
-export function ChainSelector({ label, value, onChange }: ChainSelectorProps) {
+export function ChainSelector({ label, value, onChange, chains }: ChainSelectorProps) {
   const { chainId } = useAccount()
   const { switchChain } = useSwitchChain()
+
+  const available = chains ? SUPPORTED_CHAINS.filter((c) => chains.includes(c.id)) : SUPPORTED_CHAINS
 
   const handleChainSwitch = (id: number) => {
     onChange(id)
@@ -37,7 +40,7 @@ export function ChainSelector({ label, value, onChange }: ChainSelectorProps) {
     <div className="space-y-2">
       <label className="text-xs text-white/50 font-medium">{label}</label>
       <div className="flex gap-2">
-        {SUPPORTED_CHAINS.map((chain) => {
+        {available.map((chain) => {
           const isActive = value === chain.id
           const isCurrent = chainId === chain.id
           return (

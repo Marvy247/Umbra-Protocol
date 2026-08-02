@@ -10,7 +10,7 @@
 - Bounty 1: Interoperable Asset Products
 - Bounty 2: Confidential Compute Apps
 
-**Team**: [Your name/team members]
+**Team**: The UMBRA team
 
 **Submission Date**: August 2026
 

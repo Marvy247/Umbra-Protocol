@@ -52,9 +52,9 @@ export function HeroSection() {
           className="hero-fade-2 font-light text-white leading-[1.05] tracking-tight mb-6 sm:mb-8 max-w-4xl"
           style={{ fontSize: "clamp(2.6rem, 9vw, 8rem)" }}
         >
-          The First Private
+          Confidential cross-chain settlement,
           <br />
-          <span className="font-extralight text-white/65">Cross-Chain Bridge.</span>
+          <span className="font-extralight text-white/65">verified on Flare.</span>
         </h1>
 
         <p className="hero-fade-3 text-white/55 text-base sm:text-lg leading-relaxed max-w-lg mb-10 sm:mb-12">

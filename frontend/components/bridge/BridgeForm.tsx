@@ -1,32 +1,37 @@
 "use client"
 
 import { useState } from "react"
-import { useAccount } from "wagmi"
+import { useAccount, useSwitchChain } from "wagmi"
 import { parseEther, type Address } from "viem"
 import { motion } from "framer-motion"
-import { ArrowDown, Droplets, Wallet, Copy, Check, Lock } from "lucide-react"
+import { ArrowDown, Droplets, Wallet, Copy, Check, Lock, AlertTriangle } from "lucide-react"
 import { ConnectWallet } from "@/components/wallet/ConnectWallet"
 import { ChainSelector } from "./ChainSelector"
 import { AmountInput } from "./AmountInput"
 import { PrivacyToggle } from "./PrivacyToggle"
 import { TransactionStatus } from "./TransactionStatus"
 import { useUmbraBridge } from "@/hooks/useUmbraBridge"
+import { CHAIN_NAMES } from "@/lib/web3/chains"
 import { getContractAddress, getTokenAddress, getTokenInfo, TOKEN_SYMBOLS, type TokenSymbol } from "@/lib/contracts/addresses"
+
+const DEPLOYED_CHAINS = [114, 16] as const
 
 export function BridgeForm() {
   const { address, isConnected, chainId } = useAccount()
+  const { switchChain, isPending: isSwitching } = useSwitchChain()
   const { initiateBridge, initiateBridgePrivate, hash, isPending, isConfirming, receipt, error } = useUmbraBridge()
   const [token, setToken] = useState<TokenSymbol>("USDC")
-  const tokenInfo = getTokenInfo(chainId ?? 114, token)
-  const usdcAddress = chainId ? getTokenAddress(chainId, token) : "0x"
-
   const [sourceChain, setSourceChain] = useState(114)
-  const [destChain, setDestChain] = useState(19)
+  const [destChain, setDestChain] = useState(16)
+  const tokenInfo = getTokenInfo(sourceChain, token)
+  const usdcAddress = getTokenAddress(sourceChain, token) as Address
   const [amount, setAmount] = useState("")
   const [recipient, setRecipient] = useState("")
   const [privacyEnabled, setPrivacyEnabled] = useState(true)
   const [claimSecret, setClaimSecret] = useState<`0x${string}` | null>(null)
   const [copied, setCopied] = useState(false)
+
+  const wrongNetwork = isConnected && chainId !== undefined && chainId !== sourceChain
 
   const txState = error ? "error" : isPending ? "pending" : isConfirming ? "confirming" : receipt ? "success" : "idle"
 
@@ -39,6 +44,10 @@ export function BridgeForm() {
 
   const handleBridge = async () => {
     if (!address || !amount || !recipient) return
+    if (chainId !== sourceChain) {
+      await switchChain({ chainId: sourceChain })
+      return
+    }
     if (privacyEnabled) {
       const { secret } = await initiateBridgePrivate(usdcAddress, amount, destChain, recipient as Address, tokenInfo.decimals)
       setClaimSecret(secret)
@@ -63,6 +72,8 @@ export function BridgeForm() {
     setDestChain(sourceChain)
   }
 
+  const sameChain = sourceChain === destChain
+
   return (
     <div className="w-full max-w-lg mx-auto space-y-6">
       <motion.div
@@ -70,7 +81,30 @@ export function BridgeForm() {
         animate={{ opacity: 1, y: 0 }}
         className="bg-white/[0.03] border border-white/[0.08] rounded-2xl p-6 space-y-5 backdrop-blur-xl"
       >
-        <ChainSelector label="Source Chain" value={sourceChain} onChange={setSourceChain} />
+        {wrongNetwork && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3"
+          >
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs text-amber-300 font-medium">
+                Connected to {CHAIN_NAMES[chainId!] ?? `chain ${chainId}`} — switch to{" "}
+                {CHAIN_NAMES[sourceChain]} to bridge
+              </p>
+            </div>
+            <button
+              onClick={() => switchChain({ chainId: sourceChain })}
+              disabled={isSwitching}
+              className="shrink-0 text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 hover:bg-amber-500/30 transition-colors disabled:opacity-50"
+            >
+              {isSwitching ? "Switching…" : "Switch now"}
+            </button>
+          </motion.div>
+        )}
+
+        <ChainSelector label="Source Chain" value={sourceChain} onChange={setSourceChain} chains={DEPLOYED_CHAINS} />
 
         <div className="relative flex justify-center py-1">
           <button
@@ -81,7 +115,7 @@ export function BridgeForm() {
           </button>
         </div>
 
-        <ChainSelector label="Destination Chain" value={destChain} onChange={setDestChain} />
+        <ChainSelector label="Destination Chain" value={destChain} onChange={setDestChain} chains={DEPLOYED_CHAINS} />
 
         <AmountInput
           label="Amount"
@@ -199,7 +233,7 @@ export function BridgeForm() {
         {isConnected ? (
           <button
             onClick={handleBridge}
-            disabled={!amount || !recipient || isPending}
+            disabled={!amount || !recipient || isPending || sameChain}
             className="w-full bg-gradient-to-r from-purple-700 to-purple-600 hover:from-purple-600 hover:to-purple-500 text-white font-semibold text-sm px-6 py-4 rounded-xl transition-all duration-200 shadow-lg shadow-purple-900/30 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {isPending ? "Confirm in Wallet..." : "Bridge Assets"}
