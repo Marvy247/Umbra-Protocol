@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useAccount, useReadContract, useWaitForTransactionReceipt, useWriteContract } from "wagmi"
 import { parseUnits, type Address } from "viem"
 import { motion } from "framer-motion"
@@ -26,7 +26,7 @@ export function AddLiquidityForm() {
 
   const parsed = useMemo(() => (amount ? parseUnits(amount, 6) : 0n), [amount])
 
-  const { data: allowance } = useReadContract({
+  const { data: allowance, refetch: refetchAllowance } = useReadContract({
     address: usdcAddress,
     abi: ERC20_ABI,
     functionName: "allowance",
@@ -34,17 +34,21 @@ export function AddLiquidityForm() {
     query: { enabled: !!address && !!poolAddress && usdcAddress !== "0x" },
   })
 
-  const needsApproval = (allowance as bigint | undefined) === undefined ? false : (allowance as bigint) < parsed
+  const needsApproval = parsed > 0n && (allowance as bigint | undefined) !== undefined && (allowance as bigint) < parsed
   const { writeContract: approve, data: approveHash, isPending: isApproving } = useWriteContract()
   const { data: approveReceipt } = useWaitForTransactionReceipt({ hash: approveHash })
 
+  useEffect(() => {
+    if (approveReceipt) refetchAllowance()
+  }, [approveReceipt, refetchAllowance])
+
   const txState = isPending ? "pending" : isConfirming ? "confirming" : receipt ? "success" : "idle"
-  const showApprove = parsed > 0n && needsApproval && approveReceipt === undefined
+  const showApprove = needsApproval && approveReceipt === undefined
 
   const handleAdd = async () => {
     if (!amount) return
     try {
-      if (needsApproval) {
+      if (needsApproval && approveReceipt === undefined) {
         await approve({ address: usdcAddress, abi: ERC20_ABI, functionName: "approve", args: [poolAddress, parsed] })
         toast.success("Approval sent — confirm in wallet")
         return
