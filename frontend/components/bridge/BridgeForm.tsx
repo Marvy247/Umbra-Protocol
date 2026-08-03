@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { useAccount, useSwitchChain } from "wagmi"
-import { parseEther, type Address } from "viem"
+import { useEffect, useMemo, useState } from "react"
+import { useAccount, useReadContract, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from "wagmi"
+import { parseUnits, type Address } from "viem"
 import { motion } from "framer-motion"
 import { ArrowDown, Droplets, Wallet, Copy, Check, Lock, AlertTriangle } from "lucide-react"
 import { ConnectWallet } from "@/components/wallet/ConnectWallet"
@@ -13,6 +13,8 @@ import { TransactionStatus } from "./TransactionStatus"
 import { useUmbraBridge } from "@/hooks/useUmbraBridge"
 import { CHAIN_NAMES } from "@/lib/web3/chains"
 import { getContractAddress, getTokenAddress, getTokenInfo, TOKEN_SYMBOLS, type TokenSymbol } from "@/lib/contracts/addresses"
+import { ERC20_ABI } from "@/lib/contracts"
+import { toast } from "sonner"
 
 const DEPLOYED_CHAINS = [114, 16] as const
 
@@ -25,6 +27,7 @@ export function BridgeForm() {
   const [destChain, setDestChain] = useState(16)
   const tokenInfo = getTokenInfo(sourceChain, token)
   const usdcAddress = getTokenAddress(sourceChain, token) as Address
+  const sourceBridge = getContractAddress(sourceChain, "umbraBridge")
   const [amount, setAmount] = useState("")
   const [recipient, setRecipient] = useState("")
   const [privacyEnabled, setPrivacyEnabled] = useState(true)
@@ -34,6 +37,26 @@ export function BridgeForm() {
   useEffect(() => {
     setToken((t) => (getTokenAddress(sourceChain, t) === "0x" ? "USDC" : t))
   }, [sourceChain])
+
+  const parsedAmount = useMemo(() => (amount ? parseUnits(amount, tokenInfo.decimals) : 0n), [amount, tokenInfo.decimals])
+
+  const { data: allowance, refetch: refetchAllowance } = useReadContract({
+    address: usdcAddress,
+    abi: ERC20_ABI,
+    functionName: "allowance",
+    args: address && sourceBridge !== "0x" ? [address, sourceBridge] : undefined,
+    query: { enabled: !!address && sourceBridge !== "0x" && usdcAddress !== "0x" },
+  })
+
+  const { writeContract: approve, data: approveHash, isPending: isApproving } = useWriteContract()
+  const { data: approveReceipt } = useWaitForTransactionReceipt({ hash: approveHash })
+
+  useEffect(() => {
+    if (approveReceipt) refetchAllowance()
+  }, [approveReceipt, refetchAllowance])
+
+  const needsApproval = parsedAmount > 0n && (allowance as bigint | undefined) !== undefined && (allowance as bigint) < parsedAmount
+  const showApprove = needsApproval && approveReceipt === undefined
 
   const wrongNetwork = isConnected && chainId !== undefined && chainId !== sourceChain
 
@@ -56,6 +79,11 @@ export function BridgeForm() {
     if (!address || !amount || !recipient) return
     if (chainId !== sourceChain) {
       await switchChain({ chainId: sourceChain })
+      return
+    }
+    if (needsApproval && approveReceipt === undefined) {
+      await approve({ address: usdcAddress, abi: ERC20_ABI, functionName: "approve", args: [sourceBridge, parsedAmount] })
+      toast.success(`${token} approval sent — confirm in wallet`)
       return
     }
     if (privacyEnabled) {
@@ -249,13 +277,23 @@ export function BridgeForm() {
         className="space-y-3"
       >
         {isConnected ? (
-          <button
-            onClick={handleBridge}
-            disabled={!amount || !recipient || isPending || sameChain}
-            className="w-full bg-gradient-to-r from-purple-700 to-purple-600 hover:from-purple-600 hover:to-purple-500 text-white font-semibold text-sm px-6 py-4 rounded-xl transition-all duration-200 shadow-lg shadow-purple-900/30 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-          >
-            {isPending ? "Confirm in Wallet..." : "Bridge Assets"}
-          </button>
+          showApprove ? (
+            <button
+              onClick={handleBridge}
+              disabled={!amount || !recipient || isApproving || sameChain}
+              className="w-full bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white font-semibold text-sm px-6 py-4 rounded-xl transition-all duration-200 shadow-lg shadow-amber-900/30 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              {isApproving ? "Confirm in Wallet..." : `Approve ${token} first`}
+            </button>
+          ) : (
+            <button
+              onClick={handleBridge}
+              disabled={!amount || !recipient || isPending || sameChain}
+              className="w-full bg-gradient-to-r from-purple-700 to-purple-600 hover:from-purple-600 hover:to-purple-500 text-white font-semibold text-sm px-6 py-4 rounded-xl transition-all duration-200 shadow-lg shadow-purple-900/30 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              {isPending ? "Confirm in Wallet..." : "Bridge Assets"}
+            </button>
+          )
         ) : (
           <ConnectWallet className="w-full justify-center py-4" />
         )}
