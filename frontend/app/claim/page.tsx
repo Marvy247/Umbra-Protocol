@@ -73,9 +73,15 @@ function ClaimContent() {
 
         <div className="bg-white/[0.03] border border-white/[0.08] rounded-2xl p-6 space-y-4 backdrop-blur-xl">
           {!transferId || !secret ? (
-            <div className="text-center py-8">
+            <div className="text-center py-8 space-y-3">
               <p className="text-sm text-white/50">Missing claim parameters.</p>
-              <p className="text-xs text-white/30 mt-1">This link should include a transferId and secret.</p>
+              <p className="text-xs text-white/30">This link should include a transferId and secret.</p>
+              <p className="text-xs text-white/20 bg-white/[0.03] border border-white/[0.06] rounded-lg px-3 py-2 font-mono break-all">
+                /claim?transferId=0x…&secret=0x…
+              </p>
+              <p className="text-xs text-white/20">
+                Initiate a private transfer on the Bridge page and copy its claim link to claim here.
+              </p>
             </div>
           ) : (
             <>

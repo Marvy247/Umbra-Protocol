@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useAccount } from "wagmi"
-import { createPublicClient, http, parseAbi, formatUnits, type Address } from "viem"
+import { createPublicClient, http, parseAbi, type Address } from "viem"
 import { Activity, ExternalLink } from "lucide-react"
 import { getContractAddress } from "@/lib/contracts"
 import { CHAIN_NAMES } from "@/lib/web3/chains"
@@ -21,6 +21,11 @@ const INITIATED_ABI = parseAbi([
   "event BridgeInitiated(bytes32 indexed transferId, address indexed sender, address token, uint256 destChainId, bool isPrivate, uint256 timestamp)",
 ])
 
+const CURSOR_KEY = "umbra_feed_cursor"
+const MAX_SCAN = 1500n
+const CHUNK = 30n
+const POLL_MS = 10_000
+
 interface FeedItem {
   transferId: `0x${string}`
   sender: Address
@@ -35,13 +40,27 @@ export function ActivityFeed({ limit = 8 }: { limit?: number }) {
   const { chainId } = useAccount()
   const [items, setItems] = useState<FeedItem[]>([])
   const [loading, setLoading] = useState(true)
+  const seen = useRef<Set<string>>(new Set())
 
   useEffect(() => {
     let cancelled = false
     const chains = [114, 16]
 
+    const loadCursor = (c: number) => {
+      try {
+        return BigInt(localStorage.getItem(`${CURSOR_KEY}_${c}`) ?? "0")
+      } catch {
+        return 0n
+      }
+    }
+    const saveCursor = (c: number, block: bigint) => {
+      try {
+        localStorage.setItem(`${CURSOR_KEY}_${c}`, block.toString())
+      } catch {}
+    }
+
     const fetchAll = async () => {
-      const all: FeedItem[] = []
+      const fresh: FeedItem[] = []
       await Promise.all(
         chains.map(async (c) => {
           const bridge = getContractAddress(c, "umbraBridge")
@@ -51,40 +70,59 @@ export function ActivityFeed({ limit = 8 }: { limit?: number }) {
               transport: http(RPC_URLS[c], { timeout: 20_000 }),
             })
             const head = await pc.getBlockNumber()
-            const logs = await pc.getLogs({
-              address: bridge,
-              event: INITIATED_ABI[0],
-              fromBlock: head - 500n,
-              toBlock: head,
-            })
-            for (const l of logs.slice(-limit)) {
-              const { transferId, sender, isPrivate, destChainId } = l.args
-              if (!transferId || !sender) continue
-              const ts = Number(l.args.timestamp ?? 0)
-              all.push({
-                transferId,
-                sender,
-                isPrivate: !!isPrivate,
-                destChainId: Number(destChainId),
-                timestamp: ts,
-                chainId: c,
-                hash: l.transactionHash,
-              })
+            const cursor = loadCursor(c)
+            let from = cursor > 0n ? cursor + 1n : head - MAX_SCAN
+            if (from > head) return
+            if (head - from > MAX_SCAN) from = head - MAX_SCAN
+
+            const chunks: bigint[] = []
+            for (let s = from; s <= head; s += CHUNK) chunks.push(s)
+            const batches = await Promise.all(
+              chunks.map(async (s) => {
+                const e = s + CHUNK - 1n > head ? head : s + CHUNK - 1n
+                return pc.getLogs({
+                  address: bridge,
+                  event: INITIATED_ABI[0],
+                  fromBlock: s,
+                  toBlock: e,
+                })
+              }),
+            )
+            for (const logs of batches) {
+              for (const l of logs) {
+                const { transferId, sender, isPrivate, destChainId } = l.args
+                if (!transferId || !sender) continue
+                const key = `${c}-${transferId}`
+                if (seen.current.has(key)) continue
+                seen.current.add(key)
+                fresh.push({
+                  transferId,
+                  sender,
+                  isPrivate: !!isPrivate,
+                  destChainId: Number(destChainId),
+                  timestamp: Number(l.args.timestamp ?? 0),
+                  chainId: c,
+                  hash: l.transactionHash,
+                })
+              }
             }
+            saveCursor(c, head)
           } catch {
             // RPC hiccup — skip this chain
           }
         }),
       )
-      all.sort((a, b) => b.timestamp - a.timestamp)
-      if (!cancelled) {
-        setItems(all.slice(0, limit))
-        setLoading(false)
+      if (fresh.length > 0) {
+        setItems((prev) => {
+          const merged = [...fresh, ...prev].sort((a, b) => b.timestamp - a.timestamp)
+          return merged.slice(0, limit)
+        })
       }
+      if (!cancelled) setLoading(false)
     }
 
     fetchAll()
-    const interval = setInterval(fetchAll, 15_000)
+    const interval = setInterval(fetchAll, POLL_MS)
     return () => {
       cancelled = true
       clearInterval(interval)

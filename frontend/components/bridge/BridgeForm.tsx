@@ -40,10 +40,16 @@ export function BridgeForm() {
   const txState = error ? "error" : isPending ? "pending" : isConfirming ? "confirming" : receipt ? "success" : "idle"
 
   const bridgeAddr = chainId ? getContractAddress(chainId, "umbraBridge") : "0x"
-  const claimLink = claimSecret && receipt
-    ? `${typeof window !== "undefined" ? window.location.origin : ""}/claim?transferId=${
-        receipt.logs?.find((l) => l.address?.toLowerCase() === bridgeAddr.toLowerCase())?.topics?.[1] ?? ""
-      }&secret=${claimSecret}&chain=${sourceChain}`
+  const BRIDGE_INITIATED_TOPIC = "0x33ef7dadae8b7657ec8939bb3bbfd723c9b5de21a4a7a89c037dca8e60b045ca"
+  const transferIdFromReceipt = receipt
+    ? receipt.logs?.find(
+        (l) =>
+          l.address?.toLowerCase() === bridgeAddr.toLowerCase() &&
+          l.topics?.[0]?.toLowerCase() === BRIDGE_INITIATED_TOPIC,
+      )?.topics?.[1]
+    : undefined
+  const claimLink = claimSecret && receipt && transferIdFromReceipt
+    ? `${typeof window !== "undefined" ? window.location.origin : ""}/claim?transferId=${transferIdFromReceipt}&secret=${claimSecret}&chain=${sourceChain}`
     : null
 
   const handleBridge = async () => {
