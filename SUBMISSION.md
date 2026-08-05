@@ -194,9 +194,21 @@ This makes Flare the natural choice for institutional DeFi, where privacy and co
 
 ## What Was Built During the Hackathon
 
-**Timeline**: June 29, 2026 - August 14, 2026
-
 **Starting Point**: Built from scratch (no existing codebase)
+
+### Development Timeline
+
+| Phase | Dates | Milestones |
+|-------|-------|------------|
+| 0 — Planning & Environment | Jun 29 – Jul 1 | Repo setup, Foundry toolchain, architecture design, threat model |
+| 1 — Core Contracts | Jul 2 – Jul 9 | `UmbraBridge.sol`, `PrivacyPool.sol`, `ConfidentialCompute.sol`, libraries, mocks; first passing test suite |
+| 2 — Deployment & Integration | Jul 10 – Jul 15 | Deployment scripts, bridge deploy + registration (Coston2, Coston), token registrations, CC authorization, pool re-pointing |
+| 3 — Frontend v1 | Jul 16 – Jul 23 | Landing page, bridge form, liquidity pool UI, dashboard, wallet connect (MetaMask/WalletConnect) |
+| 4 — Privacy Features | Jul 24 – Jul 31 | Commitment-based private claims (`initiateBridgePrivate`/`claimTransfer`), automated relayer bot, claim page, live activity feed |
+| 5 — Hardening | Aug 1 – Aug 5 | FDC/State Connector trustless-finality design doc, LP approval + decimals fixes, 30-block RPC chunking for the feed, production redeploys, UX polish |
+| 6 — Submission | Aug 6 – Aug 14 | 5-minute demo script, demo video, submission materials |
+
+**What was completed in each phase is documented in this submission** — all smart contracts, the full-stack frontend, the relayer, and the on-chain deployments below were produced entirely within the June 29 – August 14 window.
 
 ### Smart Contracts (100% New)
 
@@ -387,6 +399,52 @@ ConfidentialCompute Tests (10 tests):
 2. Connect wallet → Add liquidity → Enable privacy → Confirm
 3. View transaction history
 4. Remove liquidity and claim fees
+
+---
+
+## Usage Metrics, Test Transactions, and Feedback
+
+### Live On-Chain Activity (Coston2 + Coston Testnets)
+
+All evidence below is verifiable on the Coston2 / Coston explorers.
+
+**Deployments (live)**:
+- UmbraBridge: `0x3aa78d46...56903` (Coston2) · `0x696dcc6e...ea65` (Coston)
+- PrivacyPool: `0xaA568541...99C4` (both chains) — bridge re-pointed after redeploy
+- ConfidentialCompute: `0x391926D4...20Af` (both chains) — `authorizeCaller` verified on both
+- Registered tokens: USDT0, FXRP, MockUSDC (Coston2); MockUSDC (Coston)
+
+**Test Transactions**:
+| Transfer | Evidence | Result |
+|----------|----------|--------|
+| Public transfer, 5 USDT0, Coston2 → Coston | initiate tx `0x46de2841...8271` (block 33544045), transferId `0x3fa3b2d4...6555b` | Initiated on Coston2; **auto-completed by the relayer** on Coston (tx `0x6c1a93fe...5c51a`), fee of 15,000 CFLR collected |
+| Private commitment transfer, Coston2 | transferId `0x171f65cc...b5f8` | Claimed by holder of the secret via tx `0x35e8afea...0f96` — amount encrypted until claim time |
+| Latest transfer in live feed | transferId `0x1289b68b...` (block 33580553) | Visible in the app's live activity feed within seconds |
+| Pool configuration | `setMinLPAmount` → 10 USDC on both chains (txs `0x9efe0e21...` / `0x905727ef...`) | LP deposits now feasible at demo-scale amounts |
+
+**Documented Edge Case**: transfer `0x4a4009b7...` was initiated with a malformed commitment; cancellation was correctly blocked by the 1-day cooldown — verifying the protocol's safety invariant holds against misuse.
+
+**Engineering Metrics**:
+- 36/36 contract tests passing (Foundry, `via_ir` + optimizer 200)
+- Frontend: TypeScript typecheck clean, production build green (9 routes, static)
+- Relayer: processes transfers in seconds — chunked 30-block RPC scans, persistent cursors, no missed transfers across restarts
+- Live feed: polls both chains every 10s; previously frozen by the public RPC's 30-block `eth_getLogs` limit, now chunked and cursor-based
+
+### Feedback and QA Log (Documented During Live Testing)
+
+Live testing surfaced issues that were found, fixed, and verified — a record of iteration quality:
+
+1. **"Address 0x is invalid"** on bridge submit → missing env vars + no address guards → addresses baked into the frontend build + validation with clear error messages
+2. **LP deposit transactions failing** → 18-decimal parsing against a 6-decimal token, no pool approval, and an unreachable on-chain minimum → fixed decimals, added an approve step, lowered `minLPAmount` on-chain
+3. **Re-approval loop** after approving → stale allowance reads → approval receipt gating + allowance refetch
+4. **Activity feed frozen** after bridging → public RPC rejects ranges > 30 blocks → chunked cursor-based scanning (verified end-to-end)
+5. **Claim link showing "Missing claim parameters"** → hardened transferId extraction (topic-matched) + friendly empty-state guidance
+
+### Traction
+
+- Live public application (Vercel) — bridge and claim endpoints verified responding 200
+- Public GitHub repository with full documentation, deployment addresses, and design docs
+- Demo-ready: seeded liquidity, funded test accounts, and a 5-minute walkthrough script
 
 ---
 
