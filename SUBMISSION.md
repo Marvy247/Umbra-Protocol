@@ -81,7 +81,7 @@ Umbra encrypts transaction amounts during transit, obscures recipient addresses 
 **Repository Contents**:
 - Complete smart contract source code
 - Frontend application code
-- Comprehensive test suite (32/32 tests passing)
+- Comprehensive test suite (36/36 tests passing)
 - Deployment scripts
 - Technical documentation
 
@@ -222,7 +222,7 @@ This makes Flare the natural choice for institutional DeFi, where privacy and co
 - `DeployUmbra.s.sol` - Deployment script
 
 **Test Suite**:
-- 32 comprehensive tests written
+- 36 comprehensive tests written
 - 100% test pass rate
 - Coverage includes: public transfers, private transfers, LP operations, edge cases, security tests
 
@@ -351,7 +351,7 @@ Going beyond the toggle, private transfers now use a **Tornado-style recipient c
 
 **Test Coverage**:
 ```
-Ran 3 test suites: 32 tests passed, 0 failed, 0 skipped
+Ran 3 test suites: 36 tests passed, 0 failed, 0 skipped
 
 UmbraBridge Tests (13 tests):
 - Public and private bridge transactions
@@ -532,7 +532,7 @@ Post-hackathon, the next traction step is unchanged from the roadmap: mainnet de
 ### Current Status
 
 **Smart Contracts**:
-- ✅ Developed and tested (32/32 tests passing)
+- ✅ Developed and tested (36/36 tests passing)
 - ✅ Deployment script ready
 - 🔄 Pending deployment to Coston2 testnet
 - ⏳ Mainnet deployment post-audit
@@ -731,7 +731,7 @@ This combination is impossible to replicate on other blockchains.
 - Shows deep understanding of Flare technology
 
 **3. Technical Execution (10/10)**
-- 32/32 tests passing
+- 36/36 tests passing
 - Clean, professional code
 - Production-ready architecture
 - Comprehensive documentation

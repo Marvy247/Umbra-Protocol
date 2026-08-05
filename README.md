@@ -336,7 +336,7 @@ All contracts are deployed and verified on **Coston2 testnet** (Chain ID: 114).
 
 | Contract | Address | Status |
 |----------|---------|--------|
-| **UmbraBridge** | [`0x696dcc6e2b95d57f954d9fe78ebf0e8b75ecea65`](https://coston2-explorer.flare.network/address/0x696dcc6e2b95d57f954d9fe78ebf0e8b75ecea65) | ✅ Deployed |
+| **UmbraBridge** | [`0x3aa78d46c03be6a0e58ff0d3e83a6d8ff0a56903`](https://coston2-explorer.flare.network/address/0x3aa78d46c03be6a0e58ff0d3e83a6d8ff0a56903) | ✅ Deployed |
 | **PrivacyPool** | [`0xaA5685419dBd36d93dD4627da89B8f94c39399C4`](https://coston2-explorer.flare.network/address/0xaA5685419dBd36d93dD4627da89B8f94c39399C4) | ✅ Verified |
 | **ConfidentialCompute** | [`0x391926D40EF9d7e94f5656c4d0A8698714ff20Af`](https://coston2-explorer.flare.network/address/0x391926D40EF9d7e94f5656c4d0A8698714ff20Af) | ✅ Verified |
 | **MockUSDC** | [`0xe377Cb5aAB782315eF5bDa4ABA1be953a7156925`](https://coston2-explorer.flare.network/address/0xe377Cb5aAB782315eF5bDa4ABA1be953a7156925) | ✅ Verified |
@@ -344,7 +344,7 @@ All contracts are deployed and verified on **Coston2 testnet** (Chain ID: 114).
 
 Supported bridge tokens on Coston2: **MockUSDC**, **USDT0** (`0xC1A5B41512496B80903D1f32d6dEa3a73212E71F`), **FXRP** (`0x0b6A3645c240605887a5532109323A3E12273dc7`). USDT0 and FXRP are claimed from the official Flare faucet.
 
-The same contracts are deployed on **Coston testnet** (Chain ID: 16) at identical addresses (deterministic deployment): UmbraBridge `0x3b097f7C439B62B293F5c013685605de3B446152`, PrivacyPool `0xaA5685419dBd36d93dD4627da89B8f94c39399C4`, ConfidentialCompute `0x391926D40EF9d7e94f5656c4d0A8698714ff20Af`, MockUSDC `0xe377Cb5aAB782315eF5bDa4ABA1be953a7156925`. A live USDT0 transfer was executed Coston2 → Coston (chain 16) and completed with a verified privacy proof.
+The same contracts are deployed on **Coston testnet** (Chain ID: 16): UmbraBridge `0x696dcc6e2b95d57f954d9fe78ebf0e8b75ecea65`, PrivacyPool `0xaA5685419dBd36d93dD4627da89B8f94c39399C4`, ConfidentialCompute `0x391926D40EF9d7e94f5656c4d0A8698714ff20Af`, MockUSDC `0xe377Cb5aAB782315eF5bDa4ABA1be953a7156925`. A live USDT0 transfer was executed Coston2 → Coston (chain 16) and completed with a verified privacy proof.
 
 ## Smart Contracts
 
@@ -373,7 +373,7 @@ forge coverage
 ### Test Coverage
 
 ```
-Test Results: 32/32 passing (100%)
+Test Results: 36/36 passing (100%)
 
 UmbraBridge Tests:
   ✓ testInitiateBridgePublic
